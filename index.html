@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BudgetZen - Gestion budgétaire</title>
+    <style>
+      :root {
+        --bg: #f5f7fb;
+        --card: #ffffff;
+        --text: #1f2937;
+        --subtle: #6b7280;
+        --income: #16a34a;
+        --expense: #dc2626;
+        --primary: #2563eb;
+        --border: #e5e7eb;
+      }
+
+      * { box-sizing: border-box; }
+
+      body {
+        margin: 0;
+        font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+      }
+
+      .container {
+        max-width: 1000px;
+        margin: 24px auto;
+        padding: 0 16px;
+        display: grid;
+        gap: 16px;
+      }
+
+      .header {
+        background: linear-gradient(120deg, #1e40af, #2563eb);
+        color: white;
+        border-radius: 16px;
+        padding: 20px;
+        box-shadow: 0 10px 30px rgba(37, 99, 235, 0.25);
+      }
+
+      .header h1 {
+        margin: 0 0 4px;
+        font-size: 1.6rem;
+      }
+
+      .header p {
+        margin: 0;
+        opacity: 0.9;
+      }
+
+      .summary {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 12px;
+      }
+
+      .card {
+        background: var(--card);
+        border-radius: 12px;
+        border: 1px solid var(--border);
+        padding: 14px;
+      }
+
+      .label { color: var(--subtle); font-size: 0.9rem; }
+      .value { font-size: 1.35rem; font-weight: 700; margin-top: 4px; }
+      .income { color: var(--income); }
+      .expense { color: var(--expense); }
+
+      .grid {
+        display: grid;
+        gap: 16px;
+        grid-template-columns: 1fr 1fr;
+      }
+
+      @media (max-width: 860px) {
+        .grid { grid-template-columns: 1fr; }
+      }
+
+      form {
+        display: grid;
+        gap: 10px;
+      }
+
+      .row {
+        display: grid;
+        gap: 10px;
+        grid-template-columns: 1fr 1fr;
+      }
+
+      @media (max-width: 560px) {
+        .row { grid-template-columns: 1fr; }
+      }
+
+      input, select, button {
+        width: 100%;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        padding: 10px 12px;
+        font-size: 0.95rem;
+        font-family: inherit;
+      }
+
+      button {
+        background: var(--primary);
+        color: white;
+        font-weight: 600;
+        border: none;
+        cursor: pointer;
+      }
+
+      button:hover { filter: brightness(1.05); }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+
+      th, td {
+        text-align: left;
+        padding: 10px 8px;
+        border-bottom: 1px solid var(--border);
+        vertical-align: top;
+      }
+
+      th { color: var(--subtle); font-size: 0.85rem; font-weight: 600; }
+
+      .actions button {
+        background: #fee2e2;
+        color: #991b1b;
+        padding: 6px 10px;
+        width: auto;
+        font-size: 0.8rem;
+      }
+
+      .empty {
+        color: var(--subtle);
+        font-size: 0.95rem;
+      }
+
+      .progress-wrap {
+        display: grid;
+        gap: 8px;
+      }
+
+      .progress {
+        height: 12px;
+        border-radius: 999px;
+        background: #e5e7eb;
+        overflow: hidden;
+      }
+
+      .progress > div {
+        height: 100%;
+        width: 0;
+        background: linear-gradient(90deg, #f97316, #dc2626);
+        transition: width 240ms ease;
+      }
+
+      .budget-alert {
+        font-size: 0.9rem;
+        color: var(--subtle);
+      }
+
+      .danger { color: var(--expense); font-weight: 600; }
+    </style>
+  </head>
+  <body>
+    <main class="container">
+      <section class="header">
+        <h1>BudgetZen</h1>
+        <p>Votre application de gestion budgétaire sur une seule page.</p>
+      </section>
+
+      <section class="summary">
+        <article class="card">
+          <div class="label">Solde actuel</div>
+          <div id="balance" class="value">0,00 €</div>
+        </article>
+        <article class="card">
+          <div class="label">Total des revenus</div>
+          <div id="totalIncome" class="value income">0,00 €</div>
+        </article>
+        <article class="card">
+          <div class="label">Total des dépenses</div>
+          <div id="totalExpense" class="value expense">0,00 €</div>
+        </article>
+      </section>
+
+      <section class="grid">
+        <article class="card">
+          <h2>Ajouter une transaction</h2>
+          <form id="txForm">
+            <input id="description" type="text" placeholder="Description" required />
+            <div class="row">
+              <input id="amount" type="number" step="0.01" min="0.01" placeholder="Montant" required />
+              <select id="type">
+                <option value="income">Revenu</option>
+                <option value="expense">Dépense</option>
+              </select>
+            </div>
+            <div class="row">
+              <input id="category" type="text" placeholder="Catégorie (ex: Transport)" required />
+              <input id="date" type="date" required />
+            </div>
+            <button type="submit">Ajouter</button>
+          </form>
+        </article>
+
+        <article class="card">
+          <h2>Objectif mensuel</h2>
+          <form id="budgetForm">
+            <div class="row">
+              <input id="monthlyBudget" type="number" step="0.01" min="1" placeholder="Budget mensuel" required />
+              <button type="submit">Définir</button>
+            </div>
+          </form>
+          <div class="progress-wrap" style="margin-top: 10px">
+            <div class="label" id="budgetLabel">Aucun budget défini</div>
+            <div class="progress"><div id="budgetProgress"></div></div>
+            <div class="budget-alert" id="budgetAlert">Ajoutez un budget pour suivre vos dépenses.</div>
+          </div>
+        </article>
+      </section>
+
+      <section class="card">
+        <h2>Historique des transactions</h2>
+        <div style="overflow: auto">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Description</th>
+                <th>Catégorie</th>
+                <th>Type</th>
+                <th>Montant</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="txBody"></tbody>
+          </table>
+        </div>
+        <p id="emptyState" class="empty">Aucune transaction pour le moment.</p>
+      </section>
+    </main>
+
+    <script>
+      const txForm = document.getElementById('txForm');
+      const budgetForm = document.getElementById('budgetForm');
+      const txBody = document.getElementById('txBody');
+      const emptyState = document.getElementById('emptyState');
+
+      const balanceEl = document.getElementById('balance');
+      const totalIncomeEl = document.getElementById('totalIncome');
+      const totalExpenseEl = document.getElementById('totalExpense');
+
+      const budgetLabel = document.getElementById('budgetLabel');
+      const budgetAlert = document.getElementById('budgetAlert');
+      const budgetProgress = document.getElementById('budgetProgress');
+
+      const money = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
+
+      const storageKeys = {
+        transactions: 'budgetzen.transactions',
+        monthlyBudget: 'budgetzen.monthlyBudget'
+      };
+
+      let transactions = JSON.parse(localStorage.getItem(storageKeys.transactions) || '[]');
+      let monthlyBudget = Number(localStorage.getItem(storageKeys.monthlyBudget) || 0);
+
+      function save() {
+        localStorage.setItem(storageKeys.transactions, JSON.stringify(transactions));
+        localStorage.setItem(storageKeys.monthlyBudget, String(monthlyBudget));
+      }
+
+      function recalcSummary() {
+        const totalIncome = transactions
+          .filter((tx) => tx.type === 'income')
+          .reduce((sum, tx) => sum + tx.amount, 0);
+
+        const totalExpense = transactions
+          .filter((tx) => tx.type === 'expense')
+          .reduce((sum, tx) => sum + tx.amount, 0);
+
+        const balance = totalIncome - totalExpense;
+
+        balanceEl.textContent = money.format(balance);
+        balanceEl.classList.toggle('expense', balance < 0);
+
+        totalIncomeEl.textContent = money.format(totalIncome);
+        totalExpenseEl.textContent = money.format(totalExpense);
+
+        updateBudget(totalExpense);
+      }
+
+      function updateBudget(totalExpense) {
+        if (!monthlyBudget || monthlyBudget <= 0) {
+          budgetLabel.textContent = 'Aucun budget défini';
+          budgetAlert.textContent = 'Ajoutez un budget pour suivre vos dépenses.';
+          budgetAlert.classList.remove('danger');
+          budgetProgress.style.width = '0%';
+          return;
+        }
+
+        const ratio = Math.min((totalExpense / monthlyBudget) * 100, 100);
+        budgetProgress.style.width = `${ratio.toFixed(1)}%`;
+        budgetLabel.textContent = `Budget: ${money.format(monthlyBudget)} | Dépensé: ${money.format(totalExpense)}`;
+
+        if (totalExpense > monthlyBudget) {
+          budgetAlert.textContent = 'Budget dépassé ! Réduisez les dépenses ce mois-ci.';
+          budgetAlert.classList.add('danger');
+        } else {
+          budgetAlert.textContent = `${(monthlyBudget - totalExpense).toFixed(2).replace('.', ',')} € restants sur votre budget.`;
+          budgetAlert.classList.remove('danger');
+        }
+      }
+
+      function renderTransactions() {
+        txBody.innerHTML = '';
+
+        const sorted = [...transactions].sort((a, b) => b.date.localeCompare(a.date));
+
+        sorted.forEach((tx) => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td>${tx.date}</td>
+            <td>${tx.description}</td>
+            <td>${tx.category}</td>
+            <td class="${tx.type === 'income' ? 'income' : 'expense'}">${tx.type === 'income' ? 'Revenu' : 'Dépense'}</td>
+            <td class="${tx.type === 'income' ? 'income' : 'expense'}">${tx.type === 'income' ? '+' : '-'} ${money.format(tx.amount)}</td>
+            <td class="actions"><button data-id="${tx.id}">Supprimer</button></td>
+          `;
+
+          txBody.appendChild(tr);
+        });
+
+        emptyState.style.display = transactions.length ? 'none' : 'block';
+      }
+
+      txForm.addEventListener('submit', (event) => {
+        event.preventDefault();
+
+        const description = document.getElementById('description').value.trim();
+        const amount = Number(document.getElementById('amount').value);
+        const type = document.getElementById('type').value;
+        const category = document.getElementById('category').value.trim();
+        const date = document.getElementById('date').value;
+
+        if (!description || !category || !date || !amount || amount <= 0) return;
+
+        transactions.push({
+          id: crypto.randomUUID(),
+          description,
+          amount,
+          type,
+          category,
+          date
+        });
+
+        save();
+        renderTransactions();
+        recalcSummary();
+        txForm.reset();
+      });
+
+      budgetForm.addEventListener('submit', (event) => {
+        event.preventDefault();
+        const value = Number(document.getElementById('monthlyBudget').value);
+        if (!value || value <= 0) return;
+
+        monthlyBudget = value;
+        save();
+        recalcSummary();
+        budgetForm.reset();
+      });
+
+      txBody.addEventListener('click', (event) => {
+        const btn = event.target.closest('button[data-id]');
+        if (!btn) return;
+
+        const { id } = btn.dataset;
+        transactions = transactions.filter((tx) => tx.id !== id);
+        save();
+        renderTransactions();
+        recalcSummary();
+      });
+
+      renderTransactions();
+      recalcSummary();
+    </script>
+  </body>
+</html>
